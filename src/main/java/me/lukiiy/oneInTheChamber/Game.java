@@ -106,7 +106,6 @@ public class Game extends Minigame {
             p.setRespawnLocation(spawns.get(random.nextInt(spawns.size())), true);
             Items.apply(p);
             boards.put(p.getUniqueId(), new Board(p));
-            if (entry().doubleJump.getValue()) p.setAllowFlight(true);
 
             AttributeInstance transmit = p.getAttribute(Attribute.WAYPOINT_TRANSMIT_RANGE);
             if (transmit != null) transmit.addModifier(attrMod);
@@ -139,10 +138,16 @@ public class Game extends Minigame {
             going = true;
 
             addSystem(timerSystem);
-            getActualPlayers().forEach(target -> {
-                Waypoint waypoint = locatorBar.track(target).color(Color.WHITE);
 
-                getActualPlayers().stream().filter(viewer -> !viewer.getUniqueId().equals(target.getUniqueId())).forEach(waypoint::showTo);
+            forEachActualPlayer(p -> {
+                Waypoint waypoint = locatorBar.track(p).color(Color.WHITE);
+
+                getActualPlayers().stream().filter(viewer -> !viewer.getUniqueId().equals(p.getUniqueId())).forEach(waypoint::showTo);
+
+                if (entry().doubleJump.getValue()) p.setAllowFlight(true);
+
+                p.sendActionBar(Component.text("Game Start ").append(Component.text("»").decorate(TextDecoration.BOLD)).append(Component.text(" Have fun!").color(FDefaults.LIGHT_BLUE)));
+                p.playSound(p, Sound.BLOCK_NOTE_BLOCK_PLING, SoundCategory.MASTER, 1f, 2f);
             });
         }).start();
     }
