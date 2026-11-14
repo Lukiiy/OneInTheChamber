@@ -19,12 +19,15 @@ import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.util.BoundingBox;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Listen implements Listener {
     private final Game game;
     private final Set<UUID> poison = new HashSet<>();
+    private final Map<UUID, Long> doubleJumping = new ConcurrentHashMap<>();
 
     public Listen(Game game) {
         this.game = game;
