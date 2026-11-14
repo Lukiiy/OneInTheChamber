@@ -106,18 +106,20 @@ public class Listen implements Listener {
     @EventHandler
     public void move(PlayerMoveEvent e) {
         Player p = e.getPlayer();
+        UUID uuid = p.getUniqueId();
 
-        if (poison.contains(p.getUniqueId()) || p.getGameMode().isInvulnerable() || getFlowPlayer(p) == null) return;
+        if (poison.contains(uuid) || p.getGameMode().isInvulnerable() || getFlowPlayer(p) == null) return;
 
         if (e.getTo().getBlock().getType() == Material.WATER) {
-            poison.add(p.getUniqueId());
+            poison.add(uuid);
 
             DamageSource source = DamageSource.builder(DamageType.DROWN).build();
 
             p.getScheduler().runAtFixedRate(OneInTheChamber.getInstance(), (t) -> {
                 if (!p.getLocation().getBlock().isLiquid() || !p.isOnline()) {
                     t.cancel();
-                    poison.remove(p.getUniqueId());
+                    poison.remove(uuid);
+                    return;
                 }
 
                 p.damage(2, source);
