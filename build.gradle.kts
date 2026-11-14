@@ -21,10 +21,7 @@ tasks {
     shadowJar {
         mergeServiceFiles()
         minimize()
-    }
-
-    jar {
-        enabled = false
+        archiveClassifier.set("")
     }
 
     build {
