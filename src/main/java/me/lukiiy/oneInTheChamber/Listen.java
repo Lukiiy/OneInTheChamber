@@ -111,9 +111,9 @@ public class Listen implements Listener {
         Player p = e.getPlayer();
         UUID uuid = p.getUniqueId();
 
-        if (poison.contains(uuid) || p.getGameMode().isInvulnerable() || getFlowPlayer(p) == null) return;
+        if (p.getGameMode().isInvulnerable() || getFlowPlayer(p) == null) return;
 
-        if (e.getTo().getBlock().getType() == Material.WATER) {
+        if (!poison.contains(uuid) && e.getTo().getBlock().getType() == Material.WATER) {
             poison.add(uuid);
 
             DamageSource source = DamageSource.builder(DamageType.DROWN).build();
@@ -127,6 +127,17 @@ public class Listen implements Listener {
 
                 p.damage(2, source);
             }, null, 5L, 10L);
+        }
+
+        Long used = doubleJumping.get(uuid);
+
+        if (used != null && e.hasChangedPosition() && System.currentTimeMillis() - used > 150) {
+            BoundingBox box = p.getBoundingBox().shift(e.getTo().clone().subtract(e.getFrom()).toVector()).shift(0, -.05, 0);
+
+            if (p.getWorld().hasCollisionsIn(box)) {
+                p.setAllowFlight(true);
+                doubleJumping.remove(uuid);
+            }
         }
     }
 
@@ -166,26 +177,12 @@ public class Listen implements Listener {
         e.setCancelled(true);
         p.setAllowFlight(false);
         p.setFlying(false);
+        doubleJumping.put(p.getUniqueId(), System.currentTimeMillis());
 
         Location loc = p.getLocation();
 
         p.setVelocity(loc.getDirection().multiply(1).setY(.8));
         loc.getWorld().playSound(loc, Sound.ENTITY_WIND_CHARGE_WIND_BURST, 1, 1f);
         loc.getWorld().spawnParticle(Particle.CLOUD, loc, 3, .25, .25, .25, 0.125, null, false);
-        p.getScheduler().runAtFixedRate(OneInTheChamber.getInstance(), t -> {
-            BoundingBox box = p.getBoundingBox();
-            int y = (int) Math.floor(box.getMinY() - .05);
-            World world = p.getWorld();
-
-            int minX = (int) Math.floor(box.getMinX());
-            int maxX = (int) Math.floor(box.getMaxX());
-            int minZ = (int) Math.floor(box.getMinZ());
-            int maxZ = (int) Math.floor(box.getMaxZ());
-
-            if (world.getBlockAt(minX, y, minZ).getType().isSolid() || world.getBlockAt(maxX, y, minZ).getType().isSolid() || world.getBlockAt(minX, y, maxZ).getType().isSolid() || world.getBlockAt(maxX, y, maxZ).getType().isSolid()) { // Like, imagine doing all of this just to not use a deprecated function
-                p.setAllowFlight(true);
-                t.cancel();
-            }
-        }, null, 5L, 2L);
     }
 }
