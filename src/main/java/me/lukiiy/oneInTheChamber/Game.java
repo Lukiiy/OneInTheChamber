@@ -1,6 +1,7 @@
 package me.lukiiy.oneInTheChamber;
 
 import me.lukiiy.flow.*;
+import me.lukiiy.flow.setting.GameSetup;
 import me.lukiiy.oneInTheChamber.arena.ArenaAdapter;
 import me.lukiiy.oneInTheChamber.arena.ArenaData;
 import me.lukiiy.wayTrick.LocatorBar;
@@ -16,10 +17,12 @@ import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.util.Vector;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -63,26 +66,30 @@ public class Game extends Minigame {
     }
 
     @Override
-    protected void prepare() {
-        String map = entry().map.getValue();
-        File source = new File(ArenaAdapter.MAPS_DIR, map);
-        if (!source.isDirectory() || (world = OneInTheChamber.getInstance().adapter.load(source)) == null) throw new MinigameException("No arena is selected or registered."); // this feels like cheating lol
+    protected @Nullable GameSetup setup() {
+        return new GameSetup(() -> {
+            String map = entry().map.getValue();
+            File source = new File(ArenaAdapter.MAPS_DIR, map);
+            if (!source.isDirectory() || (world = OneInTheChamber.getInstance().adapter.load(source)) == null) throw new MinigameException("No arena is selected or registered."); // this feels like cheating lol
 
-        arena = ArenaData.load(map, source, world);
+            arena = ArenaData.load(map, source, world);
 
-        world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
-        world.setGameRule(GameRules.LOCATOR_BAR, true);
-        world.setGameRule(GameRules.SPAWN_MONSTERS, false);
-        world.setGameRule(GameRules.SPAWN_MOBS, false);
-        world.setGameRule(GameRules.ADVANCE_TIME, false);
-        world.setGameRule(GameRules.ADVANCE_WEATHER, false);
+            world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
+            world.setGameRule(GameRules.LOCATOR_BAR, true);
+            world.setGameRule(GameRules.SPAWN_MONSTERS, false);
+            world.setGameRule(GameRules.SPAWN_MOBS, false);
+            world.setGameRule(GameRules.ADVANCE_TIME, false);
+            world.setGameRule(GameRules.ADVANCE_WEATHER, false);
 
-        spawns = new ArrayList<>(arena.getGroup("spawn").stream().map(spawn -> {
-            Vector dir = world.getSpawnLocation().toVector().subtract(spawn.toVector());
-            float yaw = (float) Math.toDegrees(Math.atan2(-dir.getX(), dir.getZ()));
+            spawns = new ArrayList<>(arena.getGroup("spawn").stream().map(spawn -> {
+                Vector dir = world.getSpawnLocation().toVector().subtract(spawn.toVector());
+                float yaw = (float) Math.toDegrees(Math.atan2(-dir.getX(), dir.getZ()));
 
-            return new Location(spawn.getWorld(), spawn.getX(), spawn.getY(), spawn.getZ(), yaw, 0f);
-        }).toList());
+                return new Location(spawn.getWorld(), spawn.getX(), spawn.getY(), spawn.getZ(), yaw, 0f);
+            }).toList());
+
+            return CompletableFuture.completedFuture(null);
+        });
     }
 
     @Override
