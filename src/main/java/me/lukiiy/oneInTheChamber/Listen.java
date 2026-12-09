@@ -60,6 +60,12 @@ public class Listen implements Listener {
 
             if (byEntity.getDamager() instanceof Player a) stats.last = a;
             if (byEntity.getDamager() instanceof Arrow arrow && arrow.getShooter() instanceof Player shooter) {
+                if (shooter == victim) {
+                    e.setCancelled(true);
+                    arrow.remove();
+                    return;
+                }
+
                 e.setDamage(victim.getHealth());
 
                 stats.last = shooter;
